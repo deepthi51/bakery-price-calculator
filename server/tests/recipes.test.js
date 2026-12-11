@@ -111,3 +111,30 @@ describe('other recipe routes', () => {
     expect((await request(app).get('/api/recipes')).body).toHaveLength(0);
   });
 });
+
+describe('POST /api/recipes/:id/duplicate', () => {
+  test('creates a "Copy of <name>" with the same ingredients, yield and settings', async () => {
+    const ing = await seedIngredients();
+    const created = (await request(app).post('/api/recipes').send(cupcakes(ing))).body;
+
+    const res = await request(app).post(`/api/recipes/${created._id}/duplicate`);
+    expect(res.status).toBe(201);
+    expect(res.body.name).toBe('Copy of Vanilla cupcakes');
+    expect(res.body.items).toEqual(created.items);
+    expect(res.body.items[0].ingredient.name).toBe('Butter'); // populated
+    expect(res.body.yieldCount).toBe(created.yieldCount);
+    expect(res.body.marginPercent).toBe(created.marginPercent);
+    expect(res.body.extraCosts).toBe(created.extraCosts);
+    expect(res.body.cost.batchCost).toBe(created.cost.batchCost);
+
+    // original is untouched
+    const orig = (await request(app).get(`/api/recipes/${created._id}`)).body;
+    expect(orig.name).toBe('Vanilla cupcakes');
+    expect((await request(app).get('/api/recipes')).body).toHaveLength(2);
+  });
+
+  test('unknown recipe id -> 404', async () => {
+    const res = await request(app).post('/api/recipes/000000000000000000000000/duplicate');
+    expect(res.status).toBe(404);
+  });
+});

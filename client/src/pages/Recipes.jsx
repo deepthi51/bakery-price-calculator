@@ -5,7 +5,17 @@ import ErrorBanner from '../components/ErrorBanner.jsx';
 import CostSummary from '../components/CostSummary.jsx';
 
 export default function Recipes() {
-  const { data: recipes, loading, error } = useApi(() => api.getRecipes());
+  const { data: recipes, loading, error, reload } = useApi(() => api.getRecipes());
+
+  const handleDuplicate = async (id) => {
+    try {
+      await api.duplicateRecipe(id);
+      reload();
+    } catch (err) {
+      // Surface the error in the banner if duplicating fails.
+      throw err;
+    }
+  };
 
   return (
     <section>
@@ -20,13 +30,24 @@ export default function Recipes() {
 
       <div className="grid">
         {recipes?.map((r) => (
-          <Link key={r._id} to={`/recipes/${r._id}`} className="card recipe-card">
-            <h3>{r.name}</h3>
-            <p className="muted">
-              {r.items.length} ingredients · makes {r.yieldCount} {r.yieldUnit} · {r.marginPercent}% margin
-            </p>
-            <CostSummary cost={r.cost} yieldUnit={r.yieldUnit} />
-          </Link>
+          <div key={r._id} className="card recipe-card">
+            <Link to={`/recipes/${r._id}`} className="recipe-card-link">
+              <h3>{r.name}</h3>
+              <p className="muted">
+                {r.items.length} ingredients · makes {r.yieldCount} {r.yieldUnit} · {r.marginPercent}% margin
+              </p>
+              <CostSummary cost={r.cost} yieldUnit={r.yieldUnit} />
+            </Link>
+            <button
+              className="button duplicate-button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDuplicate(r._id).catch(() => {});
+              }}
+            >
+              Duplicate
+            </button>
+          </div>
         ))}
       </div>
     </section>

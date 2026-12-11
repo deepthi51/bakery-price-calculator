@@ -40,4 +40,5 @@ export const api = {
   updateRecipe: (id, body) => request(`/recipes/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteRecipe: (id) => request(`/recipes/${id}`, { method: 'DELETE' }),
   previewRecipe: (body) => request('/recipes/preview', { method: 'POST', body: JSON.stringify(body) }),
+  duplicateRecipe: (id) => request(`/recipes/${id}/duplicate`, { method: 'POST' }),
 };

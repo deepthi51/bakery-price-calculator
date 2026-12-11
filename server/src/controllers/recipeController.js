@@ -95,6 +95,26 @@ const deleteRecipe = asyncHandler(async (req, res) => {
   res.status(204).end();
 });
 
+// POST /api/recipes/:id/duplicate
+const duplicateRecipe = asyncHandler(async (req, res) => {
+  const recipe = await Recipe.findById(req.params.id).populate('items.ingredient');
+  if (!recipe) throw new ApiError(404, 'Recipe not found');
+
+  const copy = await Recipe.create({
+    name: `Copy of ${recipe.name}`,
+    items: recipe.items.map((item) => ({
+      ingredient: item.ingredient._id,
+      quantity: item.quantity,
+    })),
+    yieldCount: recipe.yieldCount,
+    yieldUnit: recipe.yieldUnit,
+    marginPercent: recipe.marginPercent,
+    extraCosts: recipe.extraCosts,
+  });
+  await copy.populate('items.ingredient');
+  res.status(201).json(withCost(copy));
+});
+
 // POST /api/recipes/preview
 // Calculates the cost of form data that hasn't been saved yet (for the live cost panel).
 // It runs the same validation as saving, but never writes to the database.
@@ -118,4 +138,4 @@ const previewRecipe = asyncHandler(async (req, res) => {
   res.json({ cost });
 });
 
-module.exports = { listRecipes, getRecipe, createRecipe, updateRecipe, deleteRecipe, previewRecipe };
+module.exports = { listRecipes, getRecipe, createRecipe, updateRecipe, deleteRecipe, previewRecipe, duplicateRecipe };
